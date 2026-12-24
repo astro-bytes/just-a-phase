@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c3073">
+<title>Just a Phase</title>
+<meta name="author" content="Astrobytes">
+<meta name="description" content="A scorekeeper for your phase-by-phase card game. See which phase everyone is on, count the cards left and let the app add it up.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Just a Phase">
+<meta property="og:title" content="Just a Phase">
+<meta property="og:description" content="A scorekeeper for your phase-by-phase card game. See which phase everyone is on, count the cards left and let the app add it up.">
+<meta property="og:image" content="https://astro-bytes.github.io/just-a-phase/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three cards showing the moon getting fuller beside the words Just a Phase">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Just a Phase">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--main:#2c3073;--deep:#1d2052;--gold:#ffdf7e;--ink:#15173a;--soft:#d9dbf5}
+#entry{margin-bottom:4px}
+.ask{display:flex;justify-content:space-between;font-weight:700;margin:12px 0 6px}
+.ask span{font-weight:400;color:var(--soft)}
+.go{font-size:20px;min-height:58px;border-radius:18px;margin-top:10px}
+.sent,#sitOut,#tie{background:var(--deep);border-radius:20px;padding:16px;text-align:center;margin-top:4px}
+.sent h2,#tie h2{margin:0 0 4px;font-size:26px;line-height:1.15}
+.sent p,#sitOut p,#tie p{margin:0;overflow-wrap:anywhere}
+#winner{background:var(--gold);color:var(--ink);border-radius:20px;padding:18px;text-align:center;margin-bottom:10px}
+#winner h2{margin:0 0 4px;font-size:32px;line-height:1.1;overflow-wrap:anywhere}
+#winner p{margin:0}
+#news{overflow-wrap:anywhere}
+#dealer{font-size:15px}
+.p.me b,.p b{flex:none}
+#sheetTable .total th,#sheetTable .total td{font-weight:900;font-size:17px;border-top:2px solid #fff}
+
+.goal{background:var(--gold);color:var(--ink);border-radius:20px;padding:14px;text-align:center;margin-bottom:10px}
+.goal span{display:block}
+.goal .link{color:var(--ink);padding:0;min-height:44px;margin-bottom:-10px}
+.goal b{display:block;font-size:26px;line-height:1.2;font-weight:900}
+.left{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.left>div{background:var(--deep);border-radius:14px;padding:8px}
+.left>div>span{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px;font-weight:700;font-size:16px;margin-bottom:4px}
+.left small{font-weight:400;font-size:14px;color:var(--soft)}
+.left>div>div{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
+.left button{min-height:44px;padding:0;font-size:24px;border-radius:12px}
+.left button:disabled{opacity:.5;background:var(--main)}
+.left b{font-size:24px;font-variant-numeric:tabular-nums}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.pick button{min-height:46px;padding:4px 10px;border-radius:12px;display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.15;text-align:left;font-weight:600}
+.pick b{font-size:19px}
+.pick .none{grid-column:1/-1;justify-content:center;font-size:16px;font-weight:800}
+#tiePick{display:grid;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="offline" hidden><span id="offlineText" role="status"></span><button id="reconnect">Reconnect</button></div>
+<main>
+  <section id="home">
+    <h1>Just a Phase</h1>
+    <p>Play with real cards. Your phones track every phase and point.</p>
+    <button id="resume" class="gold" hidden>Resume your game</button>
+    <button id="rejoin" class="gold" hidden></button>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname">
+    <form id="joinForm">
+      <label for="joinCode">Game code</label>
+      <div class="row">
+        <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button class="gold">Join game</button>
+      </div>
+    </form>
+    <form id="createForm" class="box">
+      <h2 style="margin-top:0">Or start a new game</h2>
+      <p style="margin:0">You'll be the host and pick the setup next. You can play too. The game runs on this phone, so keep this page open.</p>
+      <button style="margin-top:16px">Create game</button>
+    </form>
+    <div class="links"><button class="link openHelp">How to host and play</button><button id="openHistory" class="link" hidden>Past games</button></div>
+    <footer>
+      <p>Made by Astrobytes</p>
+      <p>An unofficial scorekeeper, not affiliated with Phase 10 or Mattel.</p>
+      <p>&copy; 2026 Astrobytes. All rights reserved.</p>
+      <nav aria-label="Legal"><a href="terms.html">Terms and Conditions</a><a href="privacy.html">Privacy Policy</a></nav>
+    </footer>
+  </section>
+
+  <section id="history" hidden>
+    <div class="bar"><button id="closeHistory" aria-label="Close past games">✕</button><h1>Past games</h1></div>
+    <div id="pastList"></div>
+    <p style="margin-top:14px;color:var(--soft)">Saved only on this phone, in this browser. Up to 30 games are kept.</p>
+  </section>
+
+  <header id="bar" hidden>
+    <button id="leave" aria-label="Leave game">✕</button>
+    <h1 id="title"></h1>
+    <button id="undo">Undo</button>
+  </header>
+
+  <section id="lobby" hidden>
+    <div id="invite" class="box">
+      <div id="qr"></div>
+      <div><p>To join, scan this or go to <b id="addr"></b></p><div id="code"></div></div>
+    </div>
+    <div class="row"><button id="share">Share invite</button><button id="start" class="gold">Start game</button></div>
+    <p id="setupLine"></p>
+    <button id="openSetup" class="link">Change setup</button>
+    <p id="lobbyWait" style="margin-top:12px">Waiting for the host to start.</p>
+
+  </section>
+
+  <section id="game" hidden>
+    <div id="news" role="status"></div>
+
+    <div id="entry"></div>
+    <div id="sitOut"><p>You're in! You'll be dealt in on the next hand.</p></div>
+    <div id="winner"><h2 id="winnerName"></h2><p id="winnerText"></p></div>
+    <div id="tie"><h2>It's a tie!</h2><p id="tieText"></p><div id="tiePick"></div></div>
+    <div id="endButtons" class="row"><button id="again" class="gold">Play again</button><button id="save">Save scores</button></div>
+  </section>
+
+  <section id="table" hidden>
+    <div class="listHead"><h2 id="listTitle">Players</h2><span id="tally"></span></div>
+    <ol id="players"></ol>
+    <p id="editHint" style="margin-top:10px" hidden>Use the arrows to match where people are sitting. The deal moves down the list.</p>
+    <div id="dealerBox" hidden><label for="dealer">Dealer this hand</label><select id="dealer"></select></div>
+    <form id="addForm" hidden>
+      <label for="addName">Add someone without a phone</label>
+      <div class="row"><input id="addName" maxlength="16" autocomplete="off" placeholder="Their name"><button>Add</button></div>
+      <p style="margin-top:8px">You'll score for them on this phone.</p>
+    </form>
+    <button id="done" class="gold" hidden>Done</button>
+    <div class="links">
+      <button id="edit" class="link">Players</button>
+      <button id="openSheet" class="link">Score sheet</button>
+      <button id="openRules" class="link">Rules</button>
+      <button class="link openHelp">Help</button>
+    </div>
+    <p id="gameCode">Join code <b></b></p>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="helpTitle">How to play</h1></div>
+  <h2>If you're hosting</h2>
+  <ol>
+    <li>Type your name and tap <b>Create game</b>.</li>
+    <li>Tap <b>Change setup</b> to play all 10 phases or fewer, in order or in any order.</li>
+    <li>Show people the QR code, or share the joining steps below.</li>
+    <li>Tap <b>Players</b> to add people without a phone, match the seats and pick the dealer.</li>
+    <li>Tap <b>Start game</b>.</li>
+    <li>For anyone without a phone, tap <b>Score</b> next to their name after each hand.</li>
+  </ol>
+  <p>The game runs on your phone, so keep this page open and your phone charged. If it closes, open the site again and tap <b>Resume your game</b>.</p>
+  <h2>If you're joining</h2>
+  <ol>
+    <li>Get on the same Wi-Fi as the host.</li>
+    <li>Scan the host's QR code or open their link.</li>
+    <li>Type your name and tap <b>Join game</b>. If your phone asks about local network access, tap <b>Allow</b>.</li>
+  </ol>
+  <button id="shareSteps" class="gold">Share joining steps</button>
+  <h2>Playing</h2>
+  <ol>
+    <li>Play a hand with the real cards. Your phone shows the phase you need.</li>
+    <li>When someone goes out, tap <b>Made it</b> or <b>Not yet</b>.</li>
+    <li>Count the cards left in your hand, then send your score. If you went out, just tap <b>I went out</b>.</li>
+    <li>Made a mistake? Tap <b>Undo</b>, even after the hand is scored, until someone sends a score for the next one.</li>
+  </ol>
+  <p>Once you're in a game, tap <b>Rules</b> for a quick guide to the setup your host picked.</p>
+</dialog>
+<dialog id="rules" aria-labelledby="rulesTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="rulesTitle">Rules</h1></div>
+  <div id="rulesBody"></div>
+</dialog>
+<dialog id="setup" aria-labelledby="setupTitle">
+  <div class="bar"><button aria-label="Close without saving">✕</button><h1 id="setupTitle">Setup</h1></div>
+  <form id="setupForm">
+    <label for="which">Phases</label>
+    <select id="which"><option value="all">All 10</option><option value="even">Evens only (5 phases)</option><option value="odd">Odds only (5 phases)</option></select>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="any"><span>Any order<small>Make whichever phase fits your cards</small></span></label>
+    <button class="gold" style="margin-top:14px">Use this setup</button>
+  </form>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="sheetTitle">Score sheet</h1></div>
+  <table id="sheetTable"></table>
+
+</dialog>
+<dialog id="helper" aria-labelledby="helperTitle">
+  <div class="bar"><button aria-label="Close">✕</button><h1 id="helperTitle"></h1></div>
+  <div id="helperForm" style="margin-top:8px"></div>
+  <button id="helperUndo" style="margin-top:12px">Undo their score</button>
+</dialog>
+<div id="err" role="alert" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
