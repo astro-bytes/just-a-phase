@@ -77,20 +77,7 @@ const signedScore = n => n < 0 ? `−${-n}` : `${n}`;
 $('dealer').onchange = () => act('dealer', { id: $('dealer').value });
 $('undo').onclick = () => act('undo');
 
-// One row per hand, one column per player.
-function drawSheet() {
-  const s = state, head = el('tr'), rows = [], total = el('tr');
-  head.append(el('th', '#'), ...s.players.map(p => { const th = el('th'); th.append(el('span', nameOf(s, p))); return th; }));
-  if (s.players.some(p => p.start)) { const tr = el('tr'); tr.append(el('th', ''), ...s.players.map(p => el('td', p.start || ''))); rows.push(tr); }
-  s.hands.forEach((h, i) => {
-    const tr = el('tr'); tr.append(el('th', i + 1));
-    for (const p of s.players) { const td = el('td', h.entries[p.id] ? signedScore(h.points[p.id]) : '–'), more = h.entries[p.id] && markFor(h.entries[p.id]); if (more) td.append(el('small', more)); tr.append(td); }
-    rows.push(tr);
-  });
-  total.className = 'total'; total.append(el('th', '='), ...s.players.map(p => el('td', signedScore(p.score))));
-  $('sheetTable').className = 'narrow'; $('sheetTable').replaceChildren(head, ...rows, total);
-}
-$('openSheet').onclick = () => { drawSheet(); openPanel('sheet'); };
+$('openSheet').onclick = () => { openPanel('sheet'); drawSheet(); };   // open first, so names can be measured
 $('openRules').onclick = () => { drawRules(); openPanel('rules'); };
 
 function render() {
@@ -104,9 +91,22 @@ function render() {
   if (!drawShell(s, { title: s.phase === 'over' ? 'Final scores' : s.phase === 'tie' ? 'Tied!' : `Hand ${s.hand}`, undo: s.canUndo, sheet: s.hands.length > 0 })) return;
   drawGame(s, person(s, s.me));
 }
+// Who's on which phase first, then the points from each hand.
+function drawSheet() {
+  const s = state, ps = [...s.players].sort(byRank);
+  sheetCards(ps.map((p, i) => {
+    const li = el('li', null, `${i === 0 && s.hands.length ? 'lead ' : ''}${p.id === s.me ? 'me' : ''}`), top = el('div', null, 'top'), steps = el('div', null, 'steps');
+    top.append(el('b', nameOf(s, p)), el('span', !p.open.length ? 'All done' : s.opts.any ? `${p.made.length} done` : `On phase ${p.open[0]}`, 'sub'), el('span', `${p.score} pts`, 'pts'));
+    for (const n of s.phases) steps.append(el('i', n, p.made.includes(n) ? 'done' : !s.opts.any && n === p.open[0] ? 'now' : ''));
+    li.append(top, steps);
+    return li;
+  }), 'Points each hand');
+  sheetGrid('Hand', s.players.map(p => ({ name: nameOf(s, p), me: p.id === s.me, total: p.score })), s.hands.map((h, i) => ({
+    label: i + 1, cells: s.players.map(p => { const e = h.entries[p.id]; return !e ? { text: '–', mark: 'dim' } : { text: h.points[p.id], sub: e.phase ? `Phase ${e.phase}` : 'Missed', mark: e.phase ? 'good' : 'bad' }; }),
+  })));
+}
 const blank = () => ({ made: null, phase: null, left: [0, 0, 0, 0], sure: false });
 const byRank = (a, b) => b.won - a.won || a.open.length - b.open.length || a.score - b.score;
-const markFor = e => e.phase ? `✓ ${e.phase}` : '';
 function noteFor(s, p) {
   return s.opts.any ? `${p.made.length} of ${s.phases.length} done` : p.open.length ? `Phase ${p.open[0]}` : 'All done';
 }
