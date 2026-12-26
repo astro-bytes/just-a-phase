@@ -3,6 +3,7 @@
 const SETS = { all: 'All 10 phases', even: 'Even phases only', odd: 'Odd phases only' };
 const APP = {
   key: 'phase', name: 'Just a Phase', least: 2, ordered: true, low: true,
+  dealBy: 'dealer', turn: s => dealing(s),
   invite: 'Keep score with us on Just a Phase!',
   lastStep: 'Play with the real cards. After each hand, tap in how you did.',
   describe: o => `${SETS[o.which]}, ${o.any ? 'in any order' : 'in order'}.`,
