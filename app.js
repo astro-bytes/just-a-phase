@@ -3,6 +3,7 @@
 const SETS = { all: 'All 10 phases', even: 'Even phases only', odd: 'Odd phases only' };
 const APP = {
   key: 'phase', name: 'Just a Phase', least: 2, ordered: true, low: true,
+  note: "An unofficial scorekeeper, not affiliated with Phase 10 or Mattel.",
   dealBy: 'dealer', turn: s => dealing(s),
   invite: 'Keep score with us on Just a Phase!',
   lastStep: 'Play with the real cards. After each hand, tap in how you did.',
@@ -63,7 +64,7 @@ function drawPlayers(s) {
     if (!p.online) notes.push('Offline');
     who.append(el('span', nameOf(s, p), 'n'));
     const note = notes.filter(Boolean).join(', '); if (note) who.append(el('small', note));
-    li.append(who);
+    li.append(who); li.dataset.face = p.id;
     if (editing) editButtons(li, s, p, i, shown.length);
     else if (!lobby) {
       li.append(el('b', signedScore(p.score)));
