@@ -103,8 +103,8 @@ function drawSheet() {
     li.append(top, steps);
     return li;
   }), 'Points each hand');
-  sheetGrid('Hand', s.players.map(p => ({ name: nameOf(s, p), me: p.id === s.me, total: p.score })), s.hands.map((h, i) => ({
-    label: i + 1, cells: s.players.map(p => { const e = h.entries[p.id]; return !e ? { text: '–', mark: 'dim' } : { text: h.points[p.id], sub: e.phase ? `Phase ${e.phase}` : 'Missed', mark: e.phase ? 'good' : 'bad' }; }),
+  sheetGrid('', s.players.map(p => ({ name: nameOf(s, p), me: p.id === s.me, total: p.score })), s.hands.map((h, i) => ({
+    label: i + 1, cells: s.players.map(p => { const e = h.entries[p.id]; return !e ? { text: '–', mark: 'dim' } : { text: h.points[p.id], sub: e.phase ? `Phase ${e.phase}` : 'Missed', short: e.phase ? `✓ ${e.phase}` : '✕', mark: e.phase ? 'good' : 'bad' }; }),
   })));
 }
 const blank = () => ({ made: null, phase: null, left: [0, 0, 0, 0], sure: false });
